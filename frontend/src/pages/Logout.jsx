@@ -3,18 +3,26 @@ import { useAuthStore } from "../store/useAuthStore"
 import { useNavigate } from "react-router-dom"
 
 const Logout = () => {
-    const { clearUser } = useAuthStore()
+    const { clearUser, fetchCsrfToken, csrfToken, apiUrl } = useAuthStore()
     const navigate = useNavigate()
+
     useEffect(() => {
         const logUserOut = async () => {
-            await fetch("https://shiny-broccoli-7r4gg65p9gr2xxr6-3000.app.github.dev/auth/logout", {
-                credentials: "include"
-            })
+            try {
+                const token = csrfToken || await fetchCsrfToken()
+                await fetch(`${apiUrl}/auth/logout`, {
+                    method: "POST",
+                    credentials: "include",
+                    headers: {
+                        "x-csrf-token": token
+                    }
+                })
+            } catch {}
             clearUser()
             navigate("/signin")
         }
         logUserOut()
-    }, [])
+    }, [apiUrl, clearUser, csrfToken, fetchCsrfToken, navigate])
 
     return <></>
 }

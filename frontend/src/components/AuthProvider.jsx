@@ -3,19 +3,17 @@ import { useAuthStore } from "../store/useAuthStore"
 import { useEffect, useState } from "react"
 
 const AuthProvider = () => {
-    const {user, checkAuth} = useAuthStore()
+    const { user, checkAuth } = useAuthStore()
     const navigate = useNavigate()
     const [isChecked, setIsChecked] = useState(false)
 
-    // на первом рендере компонента
     useEffect(() => {
         const init = async () => {
-            // делать запрос на проверку авторизации
             await checkAuth()
             setIsChecked(true)
         }
         init()
-    }, [setIsChecked])
+    }, [checkAuth])
     
     useEffect(() => {
         if (!user && isChecked) navigate("/signin")
