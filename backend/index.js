@@ -4,37 +4,41 @@ const cors = require("cors")
 const bcrypt = require("bcrypt")
 const cookieParser = require("cookie-parser")
 const session = require("express-session")
+const csurf = require("csurf")
 
 const app = express()
-
-app.set("trust proxy", 1) // ТОЛЬКО ДЛЯ CODESPACES
 
 app.use(cookieParser())
 app.use(express.json())
 app.use(cors({
-    origin: true, // ТОЛЬКО ДЛЯ CODESPACES
+    origin: "http://localhost:5173",
     credentials: true,
     methods: ["GET", "POST", "DELETE", "PUT", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "x-csrf-token"],
     exposedHeaders: ["set-cookie"]
 }))
 app.use(session({
+    name: "sessionId",
     secret: "asdasdasdasdasdasd",
     resave: false,
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
         maxAge: 24 * 60 * 60 * 1000,
-        name: "sessionId",
-        // sameSite: "strict",
-        sameSite: "none", // ТОЛЬКО ДЛЯ CODESPACES
-        secure: true, // false если localhost
-        domain: undefined // ТОЛЬКО ДЛЯ CODESPACES
+        sameSite: "lax",
+        secure: false
     }
 }))
 
+const csrfProtection = csurf()
+
+app.use(csrfProtection)
+
+app.get("/csrf-token", (req, res) => {
+    res.status(200).json({ csrfToken: req.csrfToken() })
+})
+
 app.get("/auth/me", (req, res) => {
-    console.log(req.session)
     if (req.session.userId) {
         return res.status(200).json({logged: true, user: {
             userId: req.session.userId,
@@ -103,10 +107,21 @@ app.post("/click", (req, res) => {
         .prepare("UPDATE users SET clicks = ? WHERE id = ?")
         .run(clicks, req.session.userId)
 
-    console.log(updateClicks)
     res.status(200).json({message: "Значение кликов обновлено"})
 })
 
-app.listen("3000", () => {
-    console.log("Порт3000")
+app.get("/leaderboard", (req, res) => {
+    const users = db
+        .prepare("SELECT id as userId, email, clicks FROM users ORDER BY clicks DESC LIMIT 10")
+        .all()
+    res.status(200).json(users)
 })
+
+app.use((err, req, res, next) => {
+    if (err.code === "EBADCSRFTOKEN") {
+        return res.status(403).json({ error: "Неверный CSRF токен" })
+    }
+    return next(err)
+})
+
+app.listen(3000)

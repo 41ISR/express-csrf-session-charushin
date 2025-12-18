@@ -317,6 +317,7 @@ h1 {
 
 .username {
   flex: 1;
+  color: #000;
 }
 
 .score {

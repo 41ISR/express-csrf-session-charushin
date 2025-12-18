@@ -1,7 +1,10 @@
-import {useNavigate} from "react-router-dom"
+import { useNavigate } from "react-router-dom"
+import { useAuthStore } from "../store/useAuthStore"
 
 const SignUp = () => {
     const navigate = useNavigate()
+    const { fetchCsrfToken, csrfToken, apiUrl } = useAuthStore()
+
     const handleSubmit = async (e) => {
         e.preventDefault()
         
@@ -11,10 +14,12 @@ const SignUp = () => {
         }
 
         try {
-            const res = await fetch("https://shiny-broccoli-7r4gg65p9gr2xxr6-3000.app.github.dev/auth/signup", {
+            const token = csrfToken || await fetchCsrfToken()
+            const res = await fetch(`${apiUrl}/auth/signup`, {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
+                    "x-csrf-token": token
                 },
                 body: JSON.stringify(user),
                 credentials: "include"
@@ -22,12 +27,10 @@ const SignUp = () => {
 
             if (!res.ok) throw new Error(res.statusText)
 
-            console.log(res)
             navigate("/")
-        } catch (error) {
-            console.error(error)
-        }
+        } catch {}
     }
+
     return (
         <div className="container">
 
